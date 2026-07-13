@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>orangespy — Artist Presentation</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0d;
+    --bg-alt: #141414;
+    --text: #d4d4d4;
+    --text-dim: #888;
+    --accent: #a855f7;
+    --accent-glow: rgba(168,85,247,0.25);
+    --accent-dim: #7c3aed;
+    --white: #f5f5f5;
+    --border: #2a2a2a;
+    --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --slide-transition: 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== SLIDE CONTAINER ===== */
+  .presentation { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity var(--slide-transition), transform var(--slide-transition);
+    pointer-events: none;
+    padding: 60px 80px;
+    overflow-y: auto;
+  }
+  .slide.active { opacity: 1; transform: translateY(0); pointer-events: all; }
+
+  /* ===== NAVIGATION ===== */
+  .nav-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 20px;
+    background: linear-gradient(transparent, var(--bg) 60%);
+  }
+  .nav-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border); cursor: pointer;
+    transition: all 0.3s; border: none; outline: none;
+  }
+  .nav-dot:hover { background: var(--text-dim); }
+  .nav-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+
+  .slide-counter {
+    position: fixed; top: 30px; right: 40px; z-index: 100;
+    font-family: var(--font-mono); font-size: 0.8rem;
+    color: var(--text-dim); letter-spacing: 0.15em;
+  }
+
+  .nav-hint {
+    position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 99;
+    font-family: var(--font-mono); font-size: 0.7rem;
+    color: var(--text-dim); letter-spacing: 0.1em; opacity: 0.6; transition: opacity 0.4s;
+  }
+
+  /* ===== TYPOGRAPHY ===== */
+  h1 { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 200; letter-spacing: 0.02em; line-height: 1.1; }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: 300; letter-spacing: 0.03em; margin-bottom: 0.6em; }
+  h3 { font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 0.8em; }
+  .accent { color: var(--accent); }
+  .dim { color: var(--text-dim); }
+
+  /* ===== HERO SLIDE ===== */
+  .hero-content { text-align: center; max-width: 800px; }
+  .hero-content h1 { margin-bottom: 0.15em; }
+  .hero-content .tagline { font-family: var(--font-mono); font-size: 1rem; color: var(--text-dim); letter-spacing: 0.12em; margin-bottom: 2em; }
+  .hero-line { width: 60px; height: 1px; background: var(--accent); margin: 0 auto 2em; }
+  .hero-links { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+  .hero-links a {
+    color: var(--text-dim); text-decoration: none;
+    font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em;
+    padding: 8px 18px; border: 1px solid var(--border); border-radius: 2px; transition: all 0.3s;
+  }
+  .hero-links a:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ===== ABOUT SLIDE ===== */
+  .about-content { max-width: 700px; }
+  .about-content p { font-size: 1.15rem; line-height: 1.8; color: var(--text); margin-bottom: 1.2em; }
+  .about-content .highlight { color: var(--accent); font-weight: 500; }
+
+  /* ===== PROJECT SLIDE ===== */
+  .project-slide { flex-direction: row; gap: 40px; align-items: center; }
+  .project-image {
+    flex: 1 1 62%; max-height: 78vh; overflow: hidden;
+    border-radius: 2px; border: 1px solid var(--border);
+  }
+  .project-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .project-info { flex: 0 0 320px; max-width: 340px; }
+  .project-info h2 { font-size: clamp(1.3rem, 2.2vw, 2rem); }
+  .project-info .desc { font-size: 0.85rem; line-height: 1.65; }
+  .project-info h2 { margin-bottom: 0.15em; }
+  .project-info .subtitle {
+    font-family: var(--font-mono); font-size: 0.8rem;
+    color: var(--text-dim); letter-spacing: 0.06em; margin-bottom: 1em; line-height: 1.5;
+  }
+  .project-info .desc { font-size: 0.95rem; line-height: 1.75; color: var(--text); margin-bottom: 1.2em; }
+  .project-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1.2em; }
+  .tag {
+    font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em;
+    padding: 4px 12px; border: 1px solid var(--border); border-radius: 2px; color: var(--text-dim);
+  }
+  .tag.accent-tag { border-color: var(--accent-dim); color: var(--accent); }
+  .project-media-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 1em;
+  }
+  .project-media-grid img {
+    width: 100%; aspect-ratio: 16/10; object-fit: cover;
+    border-radius: 2px; border: 1px solid var(--border);
+  }
+
+  /* ===== SERIES DIVIDER SLIDE ===== */
+  .series-divider { text-align: center; }
+  .series-num {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    letter-spacing: 0.25em; color: var(--accent); margin-bottom: 1.5em;
+  }
+  .series-divider h2 { font-size: clamp(2rem, 4.5vw, 3.5rem); margin-bottom: 0.3em; }
+  .series-divider .series-sub {
+    font-family: var(--font-mono); font-size: 0.85rem;
+    color: var(--text-dim); letter-spacing: 0.1em; margin-bottom: 1em;
+  }
+  .series-divider .series-desc {
+    max-width: 500px; margin: 0 auto;
+    font-size: 1rem; line-height: 1.7; color: var(--text-dim);
+  }
+  .series-line { width: 40px; height: 1px; background: var(--accent); margin: 1.2em auto; }
+
+  /* ===== PLACEHOLDER SLIDE ===== */
+  .placeholder-badge {
+    display: inline-block;
+    font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.12em;
+    padding: 5px 14px; border: 1px dashed var(--accent-dim); border-radius: 2px;
+    color: var(--accent); margin-bottom: 1.2em;
+  }
+  .project-image.placeholder-img {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg-alt); border: 1px dashed var(--border);
+    min-height: 320px;
+  }
+  .placeholder-img .ph-text {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    color: var(--text-dim); letter-spacing: 0.1em; text-align: center;
+  }
+
+  /* ===== PERFORMANCE SLIDE ===== */
+  .perf-content { max-width: 900px; width: 100%; }
+  .perf-content h2 { text-align: center; margin-bottom: 0.3em; }
+  .perf-content .perf-sub {
+    text-align: center; font-family: var(--font-mono);
+    font-size: 0.75rem; color: var(--text-dim); letter-spacing: 0.08em; margin-bottom: 2.5em;
+  }
+  .timeline { position: relative; padding-left: 30px; border-left: 1px solid var(--border); }
+  .timeline-year {
+    font-family: var(--font-mono); font-size: 1.1rem; color: var(--accent);
+    margin: 1.6em 0 0.6em; letter-spacing: 0.05em;
+  }
+  .timeline-year:first-child { margin-top: 0; }
+  .timeline-item {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 0.9rem; line-height: 1.5;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .timeline-item .event { color: var(--text); flex: 1; }
+  .timeline-item .venue { color: var(--text-dim); font-size: 0.8rem; text-align: right; flex: 0 0 200px; }
+
+  /* ===== VIDEO GALLERY ===== */
+  .video-section { margin-top: 2.5em; }
+  .video-section h3 { margin-bottom: 1.2em; }
+  .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .video-card {
+    aspect-ratio: 16/9; border: 1px solid var(--border);
+    border-radius: 2px; overflow: hidden; background: #000;
+  }
+  .video-card iframe { width: 100%; height: 100%; border: none; }
+
+  /* ===== END SLIDE ===== */
+  .end-content { text-align: center; }
+  .end-content h1 { font-size: clamp(2rem, 4vw, 3.5rem); margin-bottom: 0.3em; }
+  .end-content .contact-line {
+    font-family: var(--font-mono); font-size: 0.9rem;
+    color: var(--text-dim); letter-spacing: 0.06em;
+  }
+  .end-content a { color: var(--accent); text-decoration: none; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 860px) {
+    .slide { padding: 30px 24px; }
+    .project-slide { flex-direction: column; gap: 20px; }
+    .project-image { flex: unset; width: 100%; max-height: 40vh; }
+    .project-image.placeholder-img { min-height: 200px; }
+    .project-info { flex: unset; max-width: 100%; }
+    .timeline-item { flex-direction: column; }
+    .timeline-item .venue { text-align: left; flex: unset; margin-top: 2px; }
+    .video-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .slide-counter { top: 16px; right: 20px; }
+    .nav-hint { bottom: 55px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="presentation" id="presentation">
+
+  <!-- ====== SLIDE 0: HERO ====== -->
+  <div class="slide active" data-index="0">
+    <div class="hero-content">
+      <h3>Artist Presentation</h3>
+      <h1>orangespy</h1>
+      <p class="tagline">Live Coding · Algorithmic Composition · AI Visuals · Interactive Installation</p>
+      <div class="hero-line"></div>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 1: ABOUT ====== -->
+  <div class="slide" data-index="1">
+    <div class="about-content">
+      <h3>About</h3>
+      <h2>Sound · Vision ·<br><span class="accent">Embodied Interaction</span></h2>
+      <p>
+        Multimedia artist and researcher, exploring the intersection of <span class="highlight">sound</span>, <span class="highlight">vision</span>, and <span class="highlight">embodied interaction</span> through participatory and immersive experiences.
+      </p>
+      <p>
+        Her practice integrates real-time audio-visual systems, algorithmic composition, AI-driven generative visuals, and sensor-based interactivity to create responsive environments where <span class="highlight">audience engagement is central</span>. By foregrounding the materiality of sound, objects, and space, she investigates subjectivity, perception, and relational dynamics between individuals, objects, and environments.
+      </p>
+      <p>
+        Her work seeks to merge <span class="highlight">conceptual rigor</span> with <span class="highlight">experiential immersion</span>, crafting dynamic systems that encourage co-creation, introspection, and the dissolution of traditional boundaries between performer, audience, and medium.
+      </p>
+      <p style="color:var(--text-dim);font-size:0.9rem;margin-top:1.5em;line-height:1.7;">
+        Themes: urbanization &amp; displacement · erasure of natural landscapes · embodied participation · politics of belonging
+      </p>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!--  SERIES I: 压缩的现代性 Compressed Modernity                       -->
+  <!-- ================================================================ -->
+
+  <!-- ====== SLIDE 2: SERIES I DIVIDER ====== -->
+  <div class="slide" data-index="2">
+    <div class="series-divider">
+      <div class="series-num">Series I</div>
+      <h2>压缩的现代性</h2>
+      <p class="series-sub">Compressed Modernity</p>
+      <div class="series-line"></div>
+      <p class="series-desc">
+        Exploring the tension between nature and industry, organic and artificial — through sound, material, and embodied experience.
+      </p>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 3: BETWEEN TREE AND CONCRETE ====== -->
+  <div class="slide project-slide" data-index="3">
+    <div class="project-image">
+      <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/between-concrete-and-tree/program-cover.png" alt="Between Tree and Concrete">
+    </div>
+    <div class="project-info">
+      <h3>Series I · Work 01</h3>
+      <h2>Between Tree<br>and Concrete</h2>
+      <p class="subtitle">Interactive &amp; Performative Sound System<br>Between Nature and Artificial Materials</p>
+      <p class="desc">
+        A participatory sound installation where sensors integrated into living trees and industrial materials capture real-time biophysical data, transformed into sound by nonlinear generative algorithms. Inspired by Deleuze &amp; Guattari's <em>Body without Organs</em>, the work functions as a distributed sound system — without fixed structure or centralized control.
+      </p>
+      <div class="project-meta">
+        <span class="tag accent-tag">SuperCollider</span>
+        <span class="tag">Arduino</span>
+        <span class="tag">Capacitive Sensing</span>
+        <span class="tag">Physical Computing</span>
+      </div>
+      <div class="project-media-grid">
+        <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/between-concrete-and-tree/studio1.jpg" alt="Studio 1">
+        <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/between-concrete-and-tree/performance1.png" alt="Performance 1">
+        <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/between-concrete-and-tree/performance2.png" alt="Performance 2">
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 4: 洛桑展览 PLACEHOLDER ====== -->
+  <div class="slide project-slide" data-index="4">
+    <div class="project-image placeholder-img">
+      <div class="ph-text">Image<br>Coming Soon</div>
+    </div>
+    <div class="project-info">
+      <span class="placeholder-badge">即将更新</span>
+      <h3>Series I · Work 02</h3>
+      <h2><!-- 展览名称 --><br><span class="dim"><!-- 副标题 --></span></h2>
+      <p class="subtitle dim">洛桑展览 · Lausanne Exhibition</p>
+      <p class="desc dim">
+        <!-- 展览描述：请在此处填写展览概念、材料、技术等信息 -->
+      </p>
+      <div class="project-meta">
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 5: 即将做的表演 PLACEHOLDER ★ ====== -->
+  <div class="slide project-slide" data-index="5">
+    <div class="project-image placeholder-img" style="border-color:var(--accent-dim);">
+      <div class="ph-text" style="color:var(--accent);">Image<br>Coming Soon</div>
+    </div>
+    <div class="project-info">
+      <span class="placeholder-badge" style="border-color:var(--accent);color:var(--accent);">★ 本次分享重点</span>
+      <h3>Series I · Work 03</h3>
+      <h2><!-- 表演名称 --><br><span class="dim"><!-- 副标题 --></span></h2>
+      <p class="subtitle" style="color:var(--accent);">Upcoming Performance · 本次分享</p>
+      <p class="desc dim">
+        <!-- 表演描述：请在此处填写表演概念、形式、材料、技术等信息 -->
+      </p>
+      <div class="project-meta">
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!--  SERIES II: 机器学习 × 建筑  Machine Learning × Architecture      -->
+  <!-- ================================================================ -->
+
+  <!-- ====== SLIDE 6: SERIES II DIVIDER ====== -->
+  <div class="slide" data-index="6">
+    <div class="series-divider">
+      <div class="series-num">Series II</div>
+      <h2>机器学习 × 建筑</h2>
+      <p class="series-sub">Machine Learning × Architecture</p>
+      <div class="series-line"></div>
+      <p class="series-desc">
+        Reimagining Brutalist architecture through AI — questioning the power dynamic between human bodies and monumental form.
+      </p>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 7: BRUTAL PIX2PIX ====== -->
+  <div class="slide project-slide" data-index="7">
+    <div class="project-image">
+      <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/brutal-pix2pix/interaction.gif" alt="Brutal Pix2pix">
+    </div>
+    <div class="project-info">
+      <h3>Series II · Work 01</h3>
+      <h2>Brutal Pix2pix</h2>
+      <p class="subtitle">Interactive Installation Generating Brutalist Buildings<br>with Pix2pix GAN</p>
+      <p class="desc">
+        An interactive installation where participants capture images via webcam and watch their concrete-and-brick collages transform into towering Brutalist structures in real-time. The work questions the power dynamic between humans and monumental architecture — inviting participants to become creators of the very forms that typically dominate them.
+      </p>
+      <div class="project-meta">
+        <span class="tag accent-tag">pix2pix GAN</span>
+        <span class="tag">TensorFlow</span>
+        <span class="tag">OpenCV</span>
+        <span class="tag">Machine Learning</span>
+      </div>
+      <p class="dim" style="font-size:0.8rem;">Exhibited: Bargehouse Gallery, London — April 2023</p>
+      <div class="project-media-grid">
+        <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/brutal-pix2pix/brut-pix2pix-02.JPG" alt="Exhibition 1">
+        <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/brutal-pix2pix/brut-pix2pix-03.JPG" alt="Exhibition 2">
+        <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/brutal-pix2pix/brut-pix2pix-04.JPG" alt="Exhibition 3">
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 8: BRUTAL STREAMDIFFUSION ====== -->
+  <div class="slide project-slide" data-index="8">
+    <div class="project-image">
+      <img src="https://g0g1hgp3unnemuqd.public.blob.vercel-storage.com/brutal-streamdiffusion/interaction1.gif" alt="Brutal StreamDiffusion">
+    </div>
+    <div class="project-info">
+      <h3>Series II · Work 02</h3>
+      <h2>Brutal<br>StreamDiffusion</h2>
+      <p class="subtitle">Real-Time Brutalist Generation<br>with Stream Diffusion</p>
+      <p class="desc">
+        An evolution of <em>Brutal Pix2pix</em>, re-developed with Stream Diffusion as its core engine. Shifting from paired image-to-image translation to diffusion-based streaming generation, the work produces more fluid, unstable, and atmospheric outputs — continuing to question the power relationship between the human body and monumental architecture.
+      </p>
+      <div class="project-meta">
+        <span class="tag accent-tag">Stream Diffusion</span>
+        <span class="tag">Machine Learning</span>
+        <span class="tag">OpenCV</span>
+        <span class="tag">Real-Time</span>
+      </div>
+      <p class="dim" style="font-size:0.8rem;">Exhibited: Manifesto:io Berlin × Iklectik Festival, Goldsmiths, London — 2025</p>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 9: 音画互动演出 PLACEHOLDER ====== -->
+  <div class="slide project-slide" data-index="9">
+    <div class="project-image placeholder-img">
+      <div class="ph-text">Image<br>Coming Soon</div>
+    </div>
+    <div class="project-info">
+      <span class="placeholder-badge">即将更新</span>
+      <h3>Series II · Work 03</h3>
+      <h2><!-- 演出名称 --><br><span class="dim"><!-- 副标题 --></span></h2>
+      <p class="subtitle dim">Audiovisual Performance · 音画互动演出</p>
+      <p class="desc dim">
+        <!-- 演出描述：Machine Learning 系列的衍生音画互动表演形式，请在此处填写详细信息 -->
+      </p>
+      <div class="project-meta">
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+        <span class="tag"><!-- tag --></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!--  SERIES III: Live Coding Performance                             -->
+  <!-- ================================================================ -->
+
+  <!-- ====== SLIDE 10: LIVE CODING PERFORMANCES ====== -->
+  <div class="slide" data-index="10">
+    <div class="perf-content">
+      <div class="series-num" style="text-align:center;">Series III</div>
+      <h2>Live Coding<br><span class="accent">Performance</span></h2>
+      <p class="perf-sub">Algorave · Audiovisual · Algorithmic Composition · 2023–2026</p>
+      <div class="timeline">
+        <div class="timeline-year">2026</div>
+        <div class="timeline-item">
+          <span class="event">Does Cloud Compute (ever) precipitate?</span>
+          <span class="venue">Phreaking Collective × The Koppel Project, London</span>
+        </div>
+
+        <div class="timeline-year">2025</div>
+        <div class="timeline-item">
+          <span class="event">Live Coding Concert</span>
+          <span class="venue">Head Geneva, Genève</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Peckham Digital Festival</span>
+          <span class="venue">Copland Gallery, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Undercurrent Sound Festival</span>
+          <span class="venue">Copland Gallery, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">BitRot Group Exhibition</span>
+          <span class="venue">Copland Gallery, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Algorave, London Data Week</span>
+          <span class="venue">Science Gallery, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Data &amp; Ethics, blaues Rauschen Festival</span>
+          <span class="venue">Philharmonie, Essen</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Algorave</span>
+          <span class="venue">Corsica Studios, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Coding Island</span>
+          <span class="venue">Kunsthalle Düsseldorf</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Tech Art Fest</span>
+          <span class="venue">Basildon, Essex</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">SuperCollider 3.14 Release Party</span>
+          <span class="venue">Online</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Live Code Stream for Palestine</span>
+          <span class="venue">Online</span>
+        </div>
+
+        <div class="timeline-year">2024</div>
+        <div class="timeline-item">
+          <span class="event">Algorave</span>
+          <span class="venue">Corsica Studios, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">LowStakes High Spirits</span>
+          <span class="venue">St Giles' Church, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Peckham Digital Festival</span>
+          <span class="venue">Staffordshire St. Gallery, London</span>
+        </div>
+        <div class="timeline-item">
+          <span class="event">Solstice Stream</span>
+          <span class="venue">Eulerroom.com, Online</span>
+        </div>
+
+        <div class="timeline-year">2023</div>
+        <div class="timeline-item">
+          <span class="event">ByteSound: Live Coding Concert</span>
+          <span class="venue">Camberwell College of Arts, London</span>
+        </div>
+      </div>
+
+      <div class="video-section">
+        <h3>Performance Videos</h3>
+        <div class="video-grid">
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/cIJU9jyKBAQ" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/Yfza_LGKv1w" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/drHxHsfQ5yw" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/gilT52drPkc" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/pHyHabT7rBM" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/zYQ0OZWIpww" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/nWIY_bsfzBk" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/5uYoZv9NLq4" allowfullscreen loading="lazy"></iframe></div>
+          <div class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/2HaWDKYATSE" allowfullscreen loading="lazy"></iframe></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SLIDE 11: END ====== -->
+  <div class="slide" data-index="11">
+    <div class="end-content">
+      <h3>Thank You</h3>
+      <h1>orangespy</h1>
+      <div class="hero-line"></div>
+      <p class="contact-line" style="margin-bottom:0.5em;">
+        Live Coding · Algorithmic Composition · AI Visuals · Interactive Installation
+      </p>
+      <p class="contact-line dim">
+        Live Coding · Algorithmic Composition · AI Visuals · Interactive Installation
+      </p>
+      <div class="hero-links" style="margin-top:2em;">
+        <a href="#" onclick="goToSlide(0)">Start Over</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="slide-counter" id="counter">01 / 12</div>
+<div class="nav-bar" id="navBar"></div>
+<div class="nav-hint" id="navHint">← → arrow keys to navigate</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let current = 0;
+  let lastTransition = 0;
+
+  // Build nav dots
+  const navBar = document.getElementById('navBar');
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('button');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', `Slide ${i + 1}`);
+    dot.addEventListener('click', () => goToSlide(i));
+    navBar.appendChild(dot);
+  }
+  const dots = document.querySelectorAll('.nav-dot');
+
+  function goToSlide(index) {
+    const now = Date.now();
+    if (now - lastTransition < 600) return;
+    lastTransition = now;
+    if (index < 0 || index >= totalSlides) return;
+    slides[current].classList.remove('active');
+    dots[current].classList.remove('active');
+    current = index;
+    slides[current].classList.add('active');
+    dots[current].classList.add('active');
+    document.getElementById('counter').textContent =
+      String(current + 1).padStart(2, '0') + ' / ' + String(totalSlides).padStart(2, '0');
+
+    if (current > 0) {
+      document.getElementById('navHint').style.opacity = '0';
+    }
+  }
+
+  // Keyboard
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      goToSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      goToSlide(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToSlide(totalSlides - 1);
+    }
+  });
+
+  // Touch swipe
+  let touchStartY = 0;
+  document.addEventListener('touchstart', (e) => {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(diff) > 50) {
+      goToSlide(current + (diff > 0 ? 1 : -1));
+    }
+  });
+
+  // Mouse wheel
+  let wheelTimeout;
+  document.addEventListener('wheel', (e) => {
+    const target = e.target.closest('.slide');
+    if (target && target.scrollHeight > target.clientHeight + 5) {
+      const atTop = target.scrollTop <= 0;
+      const atBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 5;
+      if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return;
+    }
+    e.preventDefault();
+    if (wheelTimeout) return;
+    wheelTimeout = setTimeout(() => { wheelTimeout = null; }, 800);
+    goToSlide(current + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: false });
+</script>
+
+</body>
+</html>
